@@ -519,7 +519,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
           const Center(
             child: Text(
-              'J.A.R.V.I.S. Mobile · v1.2.4',
+              'J.A.R.V.I.S. Mobile · v1.2.5',
               style: TextStyle(
                 fontSize: 11,
                 letterSpacing: 1,

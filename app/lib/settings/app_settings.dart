@@ -1,8 +1,8 @@
-/// Официальный домен сервера: Cloudflare quick Tunnel — работает из любой сети,
-/// шифрование — Cloudflare/WARP.
-const String kDefaultServerUrl = 'https://monroe-sagem-content-expenditure.trycloudflare.com';
+/// Официальный домен сервера: Tailscale Funnel — стабильный публичный HTTPS
+/// из любой сети, шифрование — WireGuard + TLS.
+const String kDefaultServerUrl = 'https://ctos.tail0b8358.ts.net';
 
-/// Tailscale-адрес — резерв, если туннель Cloudflare недоступен.
+/// Tailscale-адрес по WireGuard — резерв, если публичный HTTPS недоступен.
 const String kTailscaleServerUrl = 'http://ctos.tail0b8358.ts.net:8766';
 
 /// Домашний домен: работает в локальной сети без VPN.

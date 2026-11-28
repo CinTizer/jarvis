@@ -12,7 +12,7 @@
 ![Telegram](https://img.shields.io/badge/Telegram-26A5E4?logo=telegram&logoColor=white)
 ![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white)
 
-**Подключение:** Cloudflare tunnel / Tailscale / локальная сеть, с автовыбором адреса — подробности ниже.
+**Подключение:** **Tailscale Funnel** `https://ctos.tail0b8358.ts.net` (бесплатно, публично, стабильно) / Cloudflare / локальная сеть — подробности ниже.
 
 ---
 
