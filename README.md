@@ -1,4 +1,20 @@
-# J.A.R.V.I.S. Mobile
+# 🦾 J.A.R.V.I.S. Mobile
+
+> Личный Android-голосовой ИИ-ассистент. Локальный сервер + qwen2.5 + естественный голос + навыки + Discord/Telegram-боты.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-000000?logo=ollama&logoColor=white)
+![qwen2.5](https://img.shields.io/badge/model-qwen2.5%3A3b-blue)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-26A5E4?logo=telegram&logoColor=white)
+![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white)
+
+**Домен:** `http://jarvis.192-168-0-14.sslip.io` / Cloudflare / Tailscale — подробности ниже.
+
+---
 
 Полноценный Android-клиент для вашего Джарвиса: голосовой ввод, естественная
 озвучка, стриминг ответов и история диалога. Работает поверх Ollama с моделью
