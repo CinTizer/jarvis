@@ -1,0 +1,54 @@
+# ==== Секреты (НИКОГДА не коммитить) ====
+.env
+.env.local
+.env.*.local
+*.keystore
+*.jks
+key.properties
+app/android/key.properties
+app/android/local.properties
+
+# ==== Артефакты сборки ====
+build/
+app/build/
+app/android/.gradle/
+app/android/app/build/
+app/android/.kotlin/
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/flutter_export_environment.sh
+.dart_tool/
+.flutter-plugins*
+*.lockb
+
+# ==== Собранные APK / выходные артефакты ====
+dist/
+*.apk
+*.aab
+*.apks
+*.ipa
+JarvisMobile-*.apk
+
+# ==== Данные и логи ====
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==== IDE ====
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store

@@ -1,0 +1,91 @@
+services:
+  jarvis-api:
+    build: ./server
+    container_name: jarvis-api
+    ports:
+      - "8766:8000"
+    environment:
+      # Ollama, запущенный на самом ПК (не в этом compose-файле)
+      OLLAMA_URL: http://host.docker.internal:11434
+      JARVIS_MODEL: ${JARVIS_MODEL:-qwen2.5:3b}
+      JARVIS_TEMPERATURE: ${JARVIS_TEMPERATURE:-0.7}
+      # Голоса: gtts (быстро) | edge (качественно) | piper (офлайн)
+      JARVIS_TTS_VOICE: ${JARVIS_TTS_VOICE:-gtts:ru}
+      # Ограничения нагрузки
+      JARVIS_MAX_CONCURRENT_CHATS: ${JARVIS_MAX_CONCURRENT_CHATS:-1}
+      JARVIS_MAX_OUTPUT_TOKENS: ${JARVIS_MAX_OUTPUT_TOKENS:-320}
+      JARVIS_NUM_CTX: ${JARVIS_NUM_CTX:-4096}
+      JARVIS_HISTORY_LIMIT: ${JARVIS_HISTORY_LIMIT:-16}
+      JARVIS_NUM_THREAD: ${JARVIS_NUM_THREAD:-8}
+      JARVIS_RATE_LIMIT_CHAT: ${JARVIS_RATE_LIMIT_CHAT:-20}
+      JARVIS_RATE_LIMIT_TTS: ${JARVIS_RATE_LIMIT_TTS:-60}
+      JARVIS_TTS_CONCURRENCY: ${JARVIS_TTS_CONCURRENCY:-2}
+      # Если задать — телефон должен присылать тот же ключ
+      JARVIS_API_TOKEN: ${JARVIS_API_TOKEN:-}
+      # Сюда монтируется ./dist — отдаётся по /apk для установки с телефона
+      JARVIS_APK_PATH: /release/JarvisMobile.apk
+      JARVIS_VERSION_PATH: /release/version.json
+      # Навыки: погода, заметки, почта, календарь, Discord
+      JARVIS_SKILLS: ${JARVIS_SKILLS:-1}
+      JARVIS_TZ: ${JARVIS_TZ:-Asia/Krasnoyarsk}
+      JARVIS_CITY: ${JARVIS_CITY:-Красноярск}
+      JARVIS_DB_PATH: /data/jarvis.db
+      # Почта (пароль приложения, не основной пароль)
+      JARVIS_EMAIL_ADDRESS: ${JARVIS_EMAIL_ADDRESS:-}
+      JARVIS_EMAIL_PASSWORD: ${JARVIS_EMAIL_PASSWORD:-}
+      JARVIS_IMAP_HOST: ${JARVIS_IMAP_HOST:-}
+      JARVIS_IMAP_PORT: ${JARVIS_IMAP_PORT:-993}
+      JARVIS_SMTP_HOST: ${JARVIS_SMTP_HOST:-}
+      JARVIS_SMTP_PORT: ${JARVIS_SMTP_PORT:-465}
+      JARVIS_EMAIL_ALLOW_SEND: ${JARVIS_EMAIL_ALLOW_SEND:-0}
+      # Календарь (CalDAV)
+      JARVIS_CALDAV_URL: ${JARVIS_CALDAV_URL:-}
+      JARVIS_CALDAV_USER: ${JARVIS_CALDAV_USER:-}
+      JARVIS_CALDAV_PASSWORD: ${JARVIS_CALDAV_PASSWORD:-}
+      # Discord-бот
+      JARVIS_DISCORD_TOKEN: ${JARVIS_DISCORD_TOKEN:-}
+      JARVIS_DISCORD_USER_ID: ${JARVIS_DISCORD_USER_ID:-}
+      JARVIS_DISCORD_ALLOW_SEND: ${JARVIS_DISCORD_ALLOW_SEND:-0}
+    volumes:
+      - ./dist:/release:ro
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Не даём контейнеру съесть всю машину
+    cpus: "2.0"
+    mem_limit: 1g
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # Автономный Discord-бот Джарвиса (отдельный контейнер, токен только на ПК)
+  jarvis-discord:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.discord
+    container_name: jarvis-discord
+    environment:
+      JARVIS_DISCORD_TOKEN: ${JARVIS_DISCORD_TOKEN:-}
+      JARVIS_API_URL: http://jarvis-api:8000
+    cpus: "1.0"
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # Telegram-бот Джарвиса (токен только на ПК, в приложение не попадает)
+  jarvis-telegram:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.telegram
+    container_name: jarvis-telegram
+    # Хостовая сеть + WARP для доступа к api.telegram.org из любой точки
+    network_mode: host
+    environment:
+      JARVIS_TELEGRAM_TOKEN: ${JARVIS_TELEGRAM_TOKEN:-}
+      JARVIS_API_URL: http://127.0.0.1:8766
+    cpus: "1.0"
+    mem_limit: 256m
+    restart: unless-stopped

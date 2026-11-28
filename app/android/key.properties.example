@@ -1,0 +1,5 @@
+# Скопируйте в key.properties и заполните своими значениями (НЕ коммитьте!)
+storeFile=jarvis-release.jks
+storePassword=change_me
+keyAlias=jarvis
+keyPassword=change_me
