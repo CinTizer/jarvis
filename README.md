@@ -12,7 +12,7 @@
 ![Telegram](https://img.shields.io/badge/Telegram-26A5E4?logo=telegram&logoColor=white)
 ![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white)
 
-**Домен:** `http://jarvis.192-168-0-14.sslip.io` / Cloudflare / Tailscale — подробности ниже.
+**Подключение:** Cloudflare tunnel / Tailscale / локальная сеть, с автовыбором адреса — подробности ниже.
 
 ---
 
