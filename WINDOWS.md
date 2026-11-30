@@ -1,38 +1,34 @@
 # Jarvis для Windows — структура
 
-Jarvis-сервер (`server/`) остаётся единым источником истины (FastAPI + Ollama,
-Docker Desktop на Windows тоже работает). Клиенты — поверх API `/api/health`,
-`/api/chat` (SSE), `/api/tts`, `/api/version`, `/apk`.
+**Windows-часть — отдельная, на Go (НЕ Flutter!), собирается ИЗ LINUX в `.exe`.**
+
+Jarvis-сервер (`server/`) остаётся единым источником истины (FastAPI + Ollama; на Windows → Docker Desktop).
+Клиенты поверх API `/api/health`, `/api/chat` (SSE), `/api/tts`, `/api/version`, `/apk`.
+**Android `app/`, Discord/Telegram-боты не удалены.**
 
 ```
-server/                 # FastAPI + Ollama + навыки + Discord/Telegram-боты (Docker)
+server/                 # FastAPI + Ollama + навыки + Discord/Telegram (Docker)
 windows/                # Windows-приложение «Jarvis PC»
-  JarvisPC/             #   Flutter Windows (Win32 runner, windows/)
+  JarvisPC/             #   Go Windows → JarvisPC.exe (без CGO, из Linux)
   README.md
 scripts/windows/
-  enable-ssh.ps1        #   от админа: включить OpenSSH + ключ jarvisos-build
-  build.ps1             #   flutter build windows --release → JarvisPC.exe
-  run.ps1               #   flutter run -d windows
-app/                    # Android-клиент (работает, не удалён)
+  enable-ssh.ps1        #   от админа: включить OpenSSH + ключ jarvisos-build + firewall :22
+  build.sh              #   GOOS=windows go build -o JarvisPC.exe (Docker golang, из Linux)
+app/                    # Android-клиент (работает)
 dist/                   # собранные APK
 ```
 
-## Официальный домен (всё то же)
-`https://ctos.tail0b8358.ts.net` → `jarvis-api :8766`. Переопределить:
-`flutter run -d windows --dart-define=JARVIS_SERVER=http://192.168.0.14:8766`.
+## Домен (всё то же)
+`https://ctos.tail0b8358.ts.net` → `jarvis-api :8766`. Переопределить `JARVIS_SERVER=http://192.168.0.14:8766`; `JARVIS_API_TOKEN`.
 
-## Сборка JarvisPC.exe (ТОЛЬКО на Windows!)
-Flutter **не компилирует Windows-бинарник из Linux**, поэтому `.exe` делается на Windows-машине
-(или на ноутбуке `100.115.206.26`, `desktop-2fr381i`, когда до неё есть remote-shell):
-```powershell
-winget install Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools"
-winget install Flutter.Flutter
-.\scripts\windows\build.ps1
+## Сборка JarvisPC.exe ИЗ LINUX (без Windows-машины!)
+```bash
+cd windows/JarvisPC
+docker run --rm -v "$PWD":/w -w /w -e GOOS=windows -e GOARCH=amd64 -e CGO_ENABLED=0 golang:1.23 \
+  go build -o JarvisPC.exe .
+# или ./scripts/windows/build.sh
 ```
+Самодостаточный `.exe`, без CGO, без зависимостей. Go можно и скачать в ~/. На Windows-машине не нужно ничего, кроме самого `.exe`.
 
-## Доступ к Windows-ноутбуку с Linux-хоста (чтобы собирать удалённо)
-1. На ноуте от админа: `.\scripts\windows\enable-ssh.ps1`
-2. С хоста: `ssh <windows-user>@100.115.206.26`
-3. Потом `flutter build windows`, запуск, выкладка `JarvisPC.exe`.
-
-RDP `3389`/SMB `445` уже открыты; нужна SSH-оболочка (сейчас `22` закрыт) или WinRM.
+## Доступ к Windows-ноуту (опционально)
+`100.115.206.26`, `desktop-2fr381i`. На ноуте от админа: `.\scripts\windows\enable-ssh.ps1`. Потом `ssh <winuser>@100.115.206.26`. RDP 3389 + SMB 445 уже открыты.
