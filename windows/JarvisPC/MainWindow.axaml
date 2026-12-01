@@ -2,49 +2,75 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="JarvisPC.MainWindow"
         Title="J.A.R.V.I.S. PC — Windows"
-        Width="1120" Height="780" MinWidth="720" MinHeight="520"
-        Background="#05070C" WindowStartupLocation="CenterScreen">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="0">
-    <!-- Шапка -->
-    <Border Grid.Row="0" Background="#0A1220" BorderBrush="#1E2A40" BorderThickness="0,0,0,1" Padding="18,14">
+        Width="1180" Height="820" MinWidth="760" MinHeight="540"
+        Background="{DynamicResource BgBrush}" WindowStartupLocation="CenterScreen"
+        FontFamily="{DynamicResource FontBody}" FontSize="14">
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- ============ ШАПКА ============ -->
+    <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,16">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel>
-          <TextBlock Text="J.A.R.V.I.S. PC" FontSize="22" FontWeight="SemiBold" Foreground="#E8F4FF"/>
-          <TextBlock Text="Личный ИИ-ассистент · Windows · Avalonia · qwen2.5:3b" FontSize="12" Foreground="#8296B0" Margin="0,4,0,0"/>
+          <TextBlock Text="J.A.R.V.I.S. PC" FontFamily="{DynamicResource FontTitle}"
+                     FontSize="24" Foreground="{DynamicResource CyanBrush}" LetterSpacing="3"/>
+          <TextBlock Text="Личный ИИ-ассистент · Windows · Avalonia · qwen2.5:3b"
+                     FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
         </StackPanel>
-        <Border Grid.Column="1" CornerRadius="12" Padding="12,6" Background="#101C30" BorderBrush="#1E2A40" BorderThickness="1">
+        <Border Grid.Column="1" Background="{DynamicResource SurfaceAltBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="14,8">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Border Width="8" Height="8" CornerRadius="4" Background="#4BE3A3" Margin="0,0,0,4"/>
-            <TextBlock x:Name="StatusText" Text="Проверка связи…" Foreground="#8296B0" FontSize="12" VerticalAlignment="Center"/>
+            <Border Width="9" Height="9" CornerRadius="5" Background="{DynamicResource SuccessBrush}"
+                    Margin="0,0,0,4" VerticalAlignment="Center">
+            </Border>
+            <TextBlock x:Name="StatusText" Text="Проверка связи…" Foreground="{DynamicResource MutedBrush}"
+                       FontFamily="{DynamicResource FontBodyMedium}" FontSize="12" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
       </Grid>
     </Border>
 
-    <!-- Диалог -->
-    <Grid Grid.Row="1" Margin="18,16,18,8">
-      <Border Background="#0A1220" CornerRadius="16" BorderBrush="#1E2A40" BorderThickness="1" Padding="14">
+    <!-- ============ ДИАЛОГ ============ -->
+    <Grid Grid.Row="1" Margin="20,18,20,10">
+      <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+              BoxShadow="0 10 30 0 #50000000" Padding="16">
         <TextBox x:Name="Output" IsReadOnly="true" AcceptsReturn="true" TextWrapping="Wrap"
-                 BorderThickness="0" Background="Transparent" Foreground="#E8F4FF" FontSize="14"
-                 FontFamily="Cascadia Mono, Consolas, monospace"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" Focusable="False" Cursor="Arrow"/>
+                 BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextBrush}"
+                 FontSize="14" FontFamily="{DynamicResource FontMono}"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 Focusable="False" Cursor="Arrow"/>
       </Border>
     </Grid>
 
-    <!-- Панель ввода -->
-    <Border Grid.Row="2" Background="#0A1220" BorderBrush="#1E2A40" BorderThickness="1,1,0,0" Padding="18,14">
+    <!-- ============ ПАНЕЛЬ ВВОДА ============ -->
+    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,0,0" Padding="20,14">
       <Grid RowDefinitions="Auto,Auto">
         <Grid ColumnDefinitions="*,Auto,Auto">
-          <TextBox x:Name="Input" AcceptsReturn="false" MinHeight="44"
-                   Watermark="Спросите Джарвиса…" Foreground="#E8F4FF"
-                   Background="#101C30" BorderBrush="#1E2A40" BorderThickness="1" CornerRadius="12"
-                   Padding="14,10" FontSize="14"/>
-          <Button Grid.Column="1" x:Name="Send" Content="Отправить  ▶" MinHeight="44" MinWidth="150"
-                  Background="#0E6B80" Foreground="#E8F4FF" CornerRadius="12" FontWeight="SemiBold" FontSize="14"/>
-          <Button Grid.Column="2" x:Name="Clear" Content="Очистить" MinHeight="44" MinWidth="110"
-                  Background="#101C30" Foreground="#8296B0" CornerRadius="12"/>
+          <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="14"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <TextBox x:Name="Input" AcceptsReturn="false" MinHeight="48"
+                     Watermark="Спросите Джарвиса…" Foreground="{DynamicResource TextBrush}"
+                     Background="Transparent" BorderThickness="0" CornerRadius="14"
+                     Padding="16,12" FontSize="15"/>
+          </Border>
+          <Button Grid.Column="1" x:Name="Send" Content="Отправить  ▶" MinHeight="48" MinWidth="160"
+                  Background="{DynamicResource CyanDarkBrush}" Foreground="{DynamicResource TextBrush}"
+                  CornerRadius="14" FontFamily="{DynamicResource FontBodyMedium}" FontWeight="SemiBold" FontSize="15"
+                  Margin="12,0,0,0">
+            <Button.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+              </Transitions>
+            </Button.Transitions>
+          </Button>
+          <Button Grid.Column="2" x:Name="Clear" Content="Очистить" MinHeight="48" MinWidth="120"
+                  Background="{DynamicResource SurfaceAltBrush}" Foreground="{DynamicResource MutedBrush}"
+                  CornerRadius="14" Margin="12,0,0,0"/>
         </Grid>
-        <TextBlock Grid.Row="1" x:Name="State" Text="Готов. Enter — отправить · exit — выход" Foreground="#8296B0" FontSize="11" Margin="0,10,0,0"/>
+        <TextBlock Grid.Row="1" x:Name="State" Text="Готов. Enter — отправить · exit — выход"
+                   Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,12,0,0"/>
       </Grid>
     </Border>
   </Grid>

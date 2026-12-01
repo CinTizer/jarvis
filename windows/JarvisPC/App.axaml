@@ -5,4 +5,23 @@
   <Application.Styles>
     <FluentTheme />
   </Application.Styles>
+
+  <Application.Resources>
+    <!-- J.A.R.V.I.S. palette -->
+    <SolidColorBrush x:Key="BgBrush" Color="#05070C"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#0A1220"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#101C30"/>
+    <SolidColorBrush x:Key="CyanBrush" Color="#35E0FF"/>
+    <SolidColorBrush x:Key="CyanDarkBrush" Color="#0E6B80"/>
+    <SolidColorBrush x:Key="GoldBrush" Color="#FFC857"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#E8F4FF"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#8296B0"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#1E2A40"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#4BE3A3"/>
+
+    <FontFamily x:Key="FontTitle">avares://JarvisPC/Assets/Fonts/Orbitron.ttf#Orbitron</FontFamily>
+    <FontFamily x:Key="FontBody">avares://JarvisPC/Assets/Fonts/Rajdhani-Regular.ttf#Rajdhani</FontFamily>
+    <FontFamily x:Key="FontBodyMedium">avares://JarvisPC/Assets/Fonts/Rajdhani-Medium.ttf#Rajdhani</FontFamily>
+    <FontFamily x:Key="FontMono">Cascadia Mono, Consolas, monospace</FontFamily>
+  </Application.Resources>
 </Application>
