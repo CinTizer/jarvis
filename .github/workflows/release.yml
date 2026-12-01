@@ -33,3 +33,15 @@ jobs:
           generate_release_notes: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set release description (no new release)
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const rel = await github.rest.repos.getReleaseByTag({ owner: context.repo.owner, repo: context.repo.repo, tag: context.ref.replace('refs/tags/','') });
+            await github.rest.repos.updateRelease({
+              owner: context.repo.owner, repo: context.repo.repo, release_id: rel.data.id,
+              name: 'Jarvis 1.2.10',
+              body: `## Jarvis 1.2.10\nWindows Avalonia + Android + server.\n### Assets\n- **JarvisPC.exe** — Windows PE32+ GUI, self-contained, Avalonia 11.3.6\n- **JarvisMobile.apk** — Android J.A.R.V.I.S. Mobile 1.2.5\n### Notes\nTailscale Funnel https://ctos.tail0b8358.ts.net · qwen2.5:3b · TTS Google/Edge/Piper · Discord/Telegram bots · limits.`
+            });
