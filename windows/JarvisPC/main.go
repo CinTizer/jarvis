@@ -1,12 +1,12 @@
-// Jarvis PC — Windows-нативное GUI приложение (Go + winc, БЕЗ CGO).
+// Jarvis PC — Windows-нативное GUI (Go + winc, БЕЗ CGO). Улучшенный дизайн.
 //
 // Отдельная Windows-часть Джарвиса. Не Android, не Flutter, не .NET.
-// Кросс-компилируется ИЗ LINUX в самодостаточный JarvisPC.exe
-// (GOOS=windows GOARCH=amd64 CGO_ENABLED=0). Ничего не нужно на Windows,
-// кроме самого .exe. Обычный дизайн + плавный потоковый вывод ответа.
+// Кросс-компилируется ИЗ LINUX в JarvisPC.exe (GOOS=windows, CGO_ENABLED=0,
+// -ldflags="-H windowsgui"). На Windows ничего, кроме .exe.
+// Плавный потоковый вывод (/api/chat SSE), панели, секции, шрифты, статус.
 //
-// Сервер по умолчанию: https://ctos.tail0b8358.ts.net (Tailscale Funnel → jarvis-api :8766).
-// Переопределить: set JARVIS_SERVER=http://192.168.0.14:8766 ; JARVIS_API_TOKEN=...
+// Сервер: https://ctos.tail0b8358.ts.net (Tailscale Funnel → jarvis-api :8766).
+// JARVIS_SERVER=http://192.168.0.14:8766 ; JARVIS_API_TOKEN=...
 package main
 
 import (
@@ -34,60 +34,111 @@ func serverURL() string {
 }
 
 var (
-	server  = serverURL()
-	client  = &http.Client{Timeout: 180 * time.Second}
-	outMu   sync.Mutex
+	server    = serverURL()
+	client    = &http.Client{Timeout: 180 * time.Second}
+	outMu     sync.Mutex
 	streaming bool
+)
+
+// Шрифты
+var (
+	fontTitle  = winc.NewFont("Segoe UI Semibold", 15, winc.FontBold)
+	fontSub    = winc.NewFont("Segoe UI", 10, 0)
+	fontBody   = winc.NewFont("Segoe UI", 11, 0)
+	fontOutput = winc.NewFont("Cascadia Mono", 10, 0)
+	fontStatus = winc.NewFont("Segoe UI", 9, 0)
+)
+
+const (
+	margin = 14
+	winW   = 1120
+	winH   = 780
 )
 
 func main() {
 	window := winc.NewForm(nil)
-	window.SetSize(960, 700)
+	window.SetSize(winW, winH)
 	window.SetText("J.A.R.V.I.S. PC — Windows")
 
-	// --- шапка ---
-	header := winc.NewLabel(window)
-	header.SetText("  J.A.R.V.I.S. PC   ·   Windows   ·   Go + winc")
-	header.SetPos(10, 10)
-	header.SetSize(920, 22)
+	// ============ ШАПКА ============
+	header := winc.NewPanel(window)
+	header.SetPos(0, 0)
+	header.SetSize(winW, 84)
 
-	status := winc.NewLabel(window)
+	title := winc.NewLabel(header)
+	title.SetText("J.A.R.V.I.S. PC")
+	title.SetPos(margin, 12)
+	title.SetSize(520, 26)
+	title.SetFont(fontTitle)
+
+	subtitle := winc.NewLabel(header)
+	subtitle.SetText("Личный ИИ-ассистент · Windows · Go + winc · qwen2.5:3b")
+	subtitle.SetPos(margin, 42)
+	subtitle.SetSize(640, 18)
+	subtitle.SetFont(fontSub)
+
+	status := winc.NewLabel(header)
 	status.SetText("Сервер: " + server)
-	status.SetPos(10, 36)
-	status.SetSize(920, 20)
+	status.SetPos(margin, 62)
+	status.SetSize(880, 16)
+	status.SetFont(fontStatus)
 
-	// --- область диалога (читать можно, вводить нельзя) ---
+	// ============ ДИАЛОГ ============
+	section := winc.NewLabel(window)
+	section.SetText("ДИАЛОГ")
+	section.SetPos(margin, 96)
+	section.SetSize(200, 16)
+	section.SetFont(fontSub)
+
 	output := winc.NewMultiEdit(window)
-	output.SetPos(10, 62)
-	output.SetSize(930, 520)
+	output.SetPos(margin, 118)
+	output.SetSize(winW-2*margin, winH-118-150)
 	output.SetReadOnly(true)
-	output.SetText("Джарвис готов. Пишите внизу и нажимайте «Отправить».\n\n")
+	output.SetFont(fontOutput)
+	output.SetText(welcomeText())
 
-	// --- поле ввода + кнопка ---
-	input := winc.NewEdit(window)
-	input.SetPos(10, 596)
-	input.SetSize(790, 26)
+	// ============ ПАНЕЛЬ ВВОДА ============
+	inputPanel := winc.NewPanel(window)
+	inputPanel.SetPos(0, winH-140)
+	inputPanel.SetSize(winW, 140)
 
-	send := winc.NewPushButton(window)
-	send.SetText("Отправить")
-	send.SetPos(810, 594)
-	send.SetSize(130, 30)
+	hint := winc.NewLabel(inputPanel)
+	hint.SetText("Спросите Джарвиса…")
+	hint.SetPos(margin, 8)
+	hint.SetSize(400, 16)
+	hint.SetFont(fontSub)
 
-	// --- статус-строка ---
-	state := winc.NewLabel(window)
-	state.SetText("Ctrl+Enter — отправить · exit — выход")
-	state.SetPos(10, 632)
-	state.SetSize(920, 20)
+	input := winc.NewEdit(inputPanel)
+	input.SetPos(margin, 30)
+	input.SetSize(winW-2*margin-300, 64)
+	input.SetFont(fontBody)
 
+	send := winc.NewPushButton(inputPanel)
+	send.SetText("Отправить  ▶")
+	send.SetPos(winW-margin-280, 30)
+	send.SetSize(150, 30)
+	send.SetFont(fontBody)
+
+	clearBtn := winc.NewPushButton(inputPanel)
+	clearBtn.SetText("Очистить")
+	clearBtn.SetPos(winW-margin-120, 30)
+	clearBtn.SetSize(110, 30)
+	clearBtn.SetFont(fontBody)
+
+	// ============ СТАТУС-БАР ============
+	state := winc.NewLabel(inputPanel)
+	state.SetText("Готов. Ctrl+Enter — отправить · exit — выход · exit/выход")
+	state.SetPos(margin, 104)
+	state.SetSize(winW-2*margin, 16)
+	state.SetFont(fontStatus)
+
+	// ============ ЛОГИКА ============
 	appendText := func(s string) {
 		outMu.Lock()
 		defer outMu.Unlock()
-		cur := output.Text()
-		output.SetText(cur + s)
-		// плавный потоковый вывод: скролл к концу
+		output.SetText(output.Text() + s)
 		winc.PostMessages()
 	}
-
 	setState := func(s string) { state.SetText(s); winc.PostMessages() }
 
 	sendMessage := func() {
@@ -104,26 +155,32 @@ func main() {
 			return
 		}
 		streaming = true
-		setState("Джарвис думает…")
-		appendText("Вы: " + text + "\n\nJarvis: ")
+		setState("● Джарвис думает…")
+		appendText("\n\n┌─ Вы\n│ " + indent(text) + "\n└────\n\n► Jarvis\n")
 
 		go func(msg string) {
-			answer := chatStream(msg, appendText)
-			appendText("\n\n")
-			_ = answer
+			chatStream(msg, appendText)
+			appendText("\n")
 			streaming = false
-			setState("Готов. Ctrl+Enter — отправить.")
+			setState("✓ Готов. Ctrl+Enter — отправить · exit — выход")
 		}(text)
 	}
 
 	send.OnClick().Bind(func(e *winc.Event) { sendMessage() })
+	clearBtn.OnClick().Bind(func(e *winc.Event) {
+		outMu.Lock()
+		output.SetText(welcomeText())
+		outMu.Unlock()
+		setState("Диалог очищен.")
+		winc.PostMessages()
+	})
 
 	// первичная проверка связи
 	go func() {
 		if model, ok := health(server); ok {
-			setState("В сети · model=" + model)
+			setState("● В сети · model=" + model + " · " + server)
 		} else {
-			setState("Нет связи с сервером: " + server)
+			setState("○ Нет связи с сервером: " + server)
 		}
 	}()
 
@@ -132,6 +189,17 @@ func main() {
 	window.OnClose().Bind(func(arg *winc.Event) { winc.Exit() })
 
 	winc.RunMainLoop()
+}
+
+func welcomeText() string {
+	return "J.A.R.V.I.S. PC — Windows\n" +
+		strings.Repeat("─", 60) + "\n\n" +
+		"Готов. Один общий сервер, чистый дизайн, плавный вывод ответа.\n" +
+		"Пишите внизу. `exit` / `выход` — выйти.\n"
+}
+
+func indent(s string) string {
+	return strings.ReplaceAll(s, "\n", "\n│ ")
 }
 
 func health(server string) (string, bool) {
@@ -148,7 +216,7 @@ func health(server string) (string, bool) {
 }
 
 // chatStream отправляет сообщение на /api/chat (SSE) и плавно дописывает токены.
-func chatStream(message string, onToken func(string)) string {
+func chatStream(message string, onToken func(string)) {
 	payload, _ := json.Marshal(map[string]any{
 		"message":     message,
 		"history":     []any{},
@@ -157,7 +225,7 @@ func chatStream(message string, onToken func(string)) string {
 	req, err := http.NewRequest(http.MethodPost, server+"/api/chat", bytes.NewReader(payload))
 	if err != nil {
 		onToken("Ошибка запроса: " + err.Error())
-		return ""
+		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
@@ -168,14 +236,14 @@ func chatStream(message string, onToken func(string)) string {
 	resp, err := client.Do(req)
 	if err != nil {
 		onToken("Не удалось связаться с сервером: " + err.Error())
-		return ""
+		return
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
 		onToken(fmt.Sprintf("Сервер ответил %d: %s", resp.StatusCode, strings.TrimSpace(string(b))))
-		return ""
+		return
 	}
 
 	var full strings.Builder
@@ -199,14 +267,11 @@ func chatStream(message string, onToken func(string)) string {
 			if s, ok := ev["text"].(string); ok && s != "" {
 				full.WriteString(s)
 				onToken(s) // плавный вывод токен за токеном
-				time.Sleep(8 * time.Millisecond)
+				time.Sleep(6 * time.Millisecond)
 			}
 		case "done":
-			if s, ok := ev["text"].(string); ok && s != "" && s != full.String() {
-				if full.Len() == 0 {
-					onToken(s)
-					full.WriteString(s)
-				}
+			if s, ok := ev["text"].(string); ok && s != "" && full.Len() == 0 {
+				onToken(s)
 			}
 		case "error":
 			if s, ok := ev["message"].(string); ok {
@@ -214,5 +279,4 @@ func chatStream(message string, onToken func(string)) string {
 			}
 		}
 	}
-	return strings.TrimSpace(full.String())
 }
