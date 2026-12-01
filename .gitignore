@@ -53,3 +53,12 @@ __pycache__/
 *.swp
 .DS_Store
 *.exe
+
+bin/
+obj/
+out/
+single/
+windows/JarvisPC/out/
+windows/JarvisPC/single/
+windows/JarvisPC/bin/
+windows/JarvisPC/obj/

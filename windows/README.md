@@ -1,23 +1,23 @@
 # Jarvis для ПК (Windows)
 
-Отдельная часть Джарвиса под **Windows**. **Архитектура — Go + `winc`, НЕ Flutter!**, **без CGO**,
-собирается **из Linux** в самодостаточный `JarvisPC.exe`. Android `app/`, сервер `server/`,
-Discord/Telegram-боты не затрагиваются.
+Отдельная часть Джарвиса под **Windows**. **Архитектура — Avalonia (C#/.NET), НЕ Flutter, НЕ Go, НЕ .NET WinForms!**
+**Отличный дизайн** (Fluent dark, карточки, шапка, статус, плавный стриминг). Кросс-платформенная, и **`.exe` под Windows собирается ИЗ LINUX!**
+Android `app/`, сервер `server/`, Discord/Telegram-боты не затрагиваются.
 
 ## Что получилось
-- **`JarvisPC.exe`: PE32+ Windows GUI x86-64, ~8 МБ**, `-ldflags="-H windowsgui"`, без зависимостей.
-- **Обычный дизайн**: окно `J.A.R.V.I.S. PC — Windows`, шапка, статус `В сети · model=qwen2.5:3b`,
-  область диалога (`MultiEdit`, только чтение), поле ввода, кнопка `Отправить`, статус-строка.
-- **Плавный вывод текста**: `/api/chat` SSE — ответ **дописывается токен за токеном** с плавной прокруткой.
-- `exit`/`выход`. `JARVIS_SERVER` (`https://ctos.tail0b8358.ts.net`, по умолчанию; `http://192.168.0.14:8766`), `JARVIS_API_TOKEN`.
+- **`JarvisPC.exe`: `PE32+ executable for MS Windows 6.00 (GUI), x86-64`, ~43 МБ**, `PublishSingleFile`, `--self-contained`, `WinExe`, **без .NET на Windows**.
+- `net8.0`, `Avalonia 11.3.6` (`Avalonia.Desktop`, `Avalonia.Themes.Fluent`), `FluentTheme`, `RequestedThemeVariant="Dark"`.
+- **Дизайн**: `J.A.R.V.I.S. PC`, подзаголовок, `● В сети · model`, `MultiEdit`-стиль `TextBox` read-only `Cascadia Mono`, панели, кнопки `Отправить ▶`/`Очистить`, статус-строка.
+- **Плавный вывод текста**: `/api/chat` SSE `delta`→дописывание, `Dispatcher.UIThread`, автопрокрутка. `Enter` — отправить, `exit`/`выход`.
+- `JARVIS_SERVER` (`https://ctos.tail0b8358.ts.net`, `http://192.168.0.14:8766`), `JARVIS_API_TOKEN`, `/api/health`.
 
 ## Сборка (из Linux!)
 ```bash
 cd windows/JarvisPC
-docker run --rm -v "$PWD":/w -w /w -e GOOS=windows -e GOARCH=amd64 -e CGO_ENABLED=0 golang:1.23 \
-  sh -c "go mod tidy && go build -ldflags='-H windowsgui' -o JarvisPC.exe ."
+docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/dotnet/sdk:8.0 \
+  sh -c "dotnet publish -c Release -r win-x64 --self-contained true -o /w/single"
+# → single/JarvisPC.exe (PE32+ GUI, single-file). Windows + .NET НЕ нужны!
 ```
-**Кросс-компиляция `GOOS=windows CGO_ENABLED=0`, без Windows/Visual Studio.** Зависимость `github.com/tadvi/winc`.
+**Кросс-компиляция `dotnet publish -r win-x64` из Linux.** `.NET SDK 8` (Docker `mcr.microsoft.com/dotnet/sdk:8.0`, без `WithInterFont`, `ScrollViewer.VerticalScrollBarVisibility`, `Watermark`).
 
-> Собирается и проверяется, что это `PE32+ GUI`. **Отсюда нельзя увидеть рендеринг Windows** (нет Windows-машины
-> и визуальной проверки); точные нюансы `winc` могут потребовать микроправки на месте.
+> Собирается + `PE32+ GUI`. **Отсюда нельзя увидеть рендеринг Windows**; точные нюансы Avalonia могут потребовать микроправки.

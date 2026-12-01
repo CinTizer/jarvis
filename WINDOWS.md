@@ -1,6 +1,6 @@
 # Jarvis для Windows — структура
 
-**Windows-часть — отдельная, на Go (НЕ Flutter!), собирается ИЗ LINUX в `.exe`.**
+**Windows-часть — отдельная, на Avalonia (C#/.NET, НЕ Flutter/НЕ Go!), собирается ИЗ LINUX в `.exe`.**
 
 Jarvis-сервер (`server/`) остаётся единым источником истины (FastAPI + Ollama; на Windows → Docker Desktop).
 Клиенты поверх API `/api/health`, `/api/chat` (SSE), `/api/tts`, `/api/version`, `/apk`.
