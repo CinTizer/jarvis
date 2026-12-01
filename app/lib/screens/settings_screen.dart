@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../services/tts_client.dart';
 import '../services/update_service.dart';
 import '../settings/app_settings.dart';
+import '../profiles/profile_store.dart';
+import '../screens/admin_screen.dart';
 import '../state/chat_controller.dart';
 import '../widgets/update_dialog.dart';
 
@@ -474,6 +476,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
+
+          _sectionTitle('ПРОФИЛИ'),
+          Consumer<ProfileStore>(
+            builder: (context, profiles, _) {
+              return _card(
+                children: [
+                  ...profiles.profiles.map((profile) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          profile.isAdmin ? Icons.shield_rounded : Icons.person_rounded,
+                          color: profile.isAdmin ? const Color(0xFFFFC857) : const Color(0xFF35E0FF),
+                        ),
+                        title: Text(profile.name),
+                        subtitle: Text(profile.isAdmin ? 'администратор' : 'пользователь',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF8296B0))),
+                        trailing: profile.id == profiles.activeId
+                            ? const Icon(Icons.check_circle_rounded, color: Color(0xFF4BE3A3))
+                            : const Icon(Icons.circle_outlined, color: Color(0xFF8296B0)),
+                        onTap: () => profiles.selectProfile(profile.id),
+                      )),
+                  const Divider(),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      await profiles.createProfile(name: 'Пользователь');
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Новый профиль'),
+                  ),
+                  if (profiles.isAdmin) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AdminScreen()),
+                        ),
+                        icon: const Icon(Icons.admin_panel_settings_rounded, size: 18),
+                        label: const Text('Админ-сводка'),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
           _sectionTitle('ПРИЛОЖЕНИЕ'),
           _card(
             children: [
@@ -519,7 +567,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
           const Center(
             child: Text(
-              'J.A.R.V.I.S. Mobile · v1.2.5',
+              'J.A.R.V.I.S. Mobile · v1.2.10',
               style: TextStyle(
                 fontSize: 11,
                 letterSpacing: 1,
