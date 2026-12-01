@@ -1,11 +1,12 @@
-// Jarvis PC — Windows-native (Go, без CGO, собирается из Linux в .exe).
+// Jarvis PC — Windows-нативное GUI приложение (Go + winc, БЕЗ CGO).
 //
-// Отдельная часть Джарвиса для Windows поверх того же сервера `jarvis-api`.
-// Не Android, не Flutter, не .NET — автономный Windows-бинарник.
+// Отдельная Windows-часть Джарвиса. Не Android, не Flutter, не .NET.
+// Кросс-компилируется ИЗ LINUX в самодостаточный JarvisPC.exe
+// (GOOS=windows GOARCH=amd64 CGO_ENABLED=0). Ничего не нужно на Windows,
+// кроме самого .exe. Обычный дизайн + плавный потоковый вывод ответа.
 //
-// Сервер по умолчанию: https://ctos.tail0b8358.ts.net (Tailscale Funnel).
-// Переопределить переменной окружения JARVIS_SERVER, например:
-//   set JARVIS_SERVER=http://192.168.0.14:8766
+// Сервер по умолчанию: https://ctos.tail0b8358.ts.net (Tailscale Funnel → jarvis-api :8766).
+// Переопределить: set JARVIS_SERVER=http://192.168.0.14:8766 ; JARVIS_API_TOKEN=...
 package main
 
 import (
@@ -17,7 +18,10 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/tadvi/winc"
 )
 
 const defaultServer = "https://ctos.tail0b8358.ts.net"
@@ -29,52 +33,122 @@ func serverURL() string {
 	return defaultServer
 }
 
-var client = &http.Client{Timeout: 180 * time.Second}
+var (
+	server  = serverURL()
+	client  = &http.Client{Timeout: 180 * time.Second}
+	outMu   sync.Mutex
+	streaming bool
+)
 
 func main() {
-	server := serverURL()
-	fmt.Println("J.A.R.V.I.S. PC — Windows (Go)")
-	fmt.Println("Сервер:", server)
-	printHealth(server)
-	fmt.Println("Пишите вопросы. `exit` / `выход` — выйти.")
-	fmt.Println(strings.Repeat("-", 50))
+	window := winc.NewForm(nil)
+	window.SetSize(960, 700)
+	window.SetText("J.A.R.V.I.S. PC — Windows")
 
-	scanner := bufio.NewScanner(os.Stdin)
-	scanner.Buffer(make([]byte, 1024*1024), 1024*1024)
-	for {
-		fmt.Print("\nВы: ")
-		if !scanner.Scan() {
-			break
-		}
-		text := strings.TrimSpace(scanner.Text())
-		if text == "" {
-			continue
-		}
-		if strings.EqualFold(text, "exit") || strings.EqualFold(text, "выход") || strings.EqualFold(text, "quit") {
-			break
-		}
-		answer := chat(server, text)
-		fmt.Println("\nJarvis:", answer)
+	// --- шапка ---
+	header := winc.NewLabel(window)
+	header.SetText("  J.A.R.V.I.S. PC   ·   Windows   ·   Go + winc")
+	header.SetPos(10, 10)
+	header.SetSize(920, 22)
+
+	status := winc.NewLabel(window)
+	status.SetText("Сервер: " + server)
+	status.SetPos(10, 36)
+	status.SetSize(920, 20)
+
+	// --- область диалога (читать можно, вводить нельзя) ---
+	output := winc.NewMultiEdit(window)
+	output.SetPos(10, 62)
+	output.SetSize(930, 520)
+	output.SetReadOnly(true)
+	output.SetText("Джарвис готов. Пишите внизу и нажимайте «Отправить».\n\n")
+
+	// --- поле ввода + кнопка ---
+	input := winc.NewEdit(window)
+	input.SetPos(10, 596)
+	input.SetSize(790, 26)
+
+	send := winc.NewPushButton(window)
+	send.SetText("Отправить")
+	send.SetPos(810, 594)
+	send.SetSize(130, 30)
+
+	// --- статус-строка ---
+	state := winc.NewLabel(window)
+	state.SetText("Ctrl+Enter — отправить · exit — выход")
+	state.SetPos(10, 632)
+	state.SetSize(920, 20)
+
+	appendText := func(s string) {
+		outMu.Lock()
+		defer outMu.Unlock()
+		cur := output.Text()
+		output.SetText(cur + s)
+		// плавный потоковый вывод: скролл к концу
+		winc.PostMessages()
 	}
-	fmt.Println("До свидания, сэр.")
+
+	setState := func(s string) { state.SetText(s); winc.PostMessages() }
+
+	sendMessage := func() {
+		text := strings.TrimSpace(input.Text())
+		if text == "" {
+			return
+		}
+		if strings.EqualFold(text, "exit") || strings.EqualFold(text, "выход") {
+			winc.Exit()
+			return
+		}
+		input.SetText("")
+		if streaming {
+			return
+		}
+		streaming = true
+		setState("Джарвис думает…")
+		appendText("Вы: " + text + "\n\nJarvis: ")
+
+		go func(msg string) {
+			answer := chatStream(msg, appendText)
+			appendText("\n\n")
+			_ = answer
+			streaming = false
+			setState("Готов. Ctrl+Enter — отправить.")
+		}(text)
+	}
+
+	send.OnClick().Bind(func(e *winc.Event) { sendMessage() })
+
+	// первичная проверка связи
+	go func() {
+		if model, ok := health(server); ok {
+			setState("В сети · model=" + model)
+		} else {
+			setState("Нет связи с сервером: " + server)
+		}
+	}()
+
+	window.Center()
+	window.Show()
+	window.OnClose().Bind(func(arg *winc.Event) { winc.Exit() })
+
+	winc.RunMainLoop()
 }
 
-func printHealth(server string) {
+func health(server string) (string, bool) {
 	resp, err := client.Get(server + "/api/health")
 	if err != nil {
-		fmt.Println("Статус: НЕТ СВЯЗИ:", err)
-		return
+		return "", false
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	var data map[string]any
 	_ = json.Unmarshal(body, &data)
 	model, _ := data["model"].(string)
-	fmt.Printf("Статус: HTTP %d, model=%s\n", resp.StatusCode, model)
+	return model, resp.StatusCode == http.StatusOK
 }
 
-// chat отправляет сообщение на /api/chat (SSE) и возвращает итоговый ответ.
-func chat(server, message string) string {
+// chatStream отправляет сообщение на /api/chat (SSE) и плавно дописывает токены.
+func chatStream(message string, onToken func(string)) string {
 	payload, _ := json.Marshal(map[string]any{
 		"message":     message,
 		"history":     []any{},
@@ -82,7 +156,8 @@ func chat(server, message string) string {
 	})
 	req, err := http.NewRequest(http.MethodPost, server+"/api/chat", bytes.NewReader(payload))
 	if err != nil {
-		return "Ошибка запроса: " + err.Error()
+		onToken("Ошибка запроса: " + err.Error())
+		return ""
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
@@ -92,13 +167,15 @@ func chat(server, message string) string {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return "Не удалось связаться с сервером: " + err.Error()
+		onToken("Не удалось связаться с сервером: " + err.Error())
+		return ""
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
-		return fmt.Sprintf("Сервер ответил %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
+		onToken(fmt.Sprintf("Сервер ответил %d: %s", resp.StatusCode, strings.TrimSpace(string(b))))
+		return ""
 	}
 
 	var full strings.Builder
@@ -119,27 +196,23 @@ func chat(server, message string) string {
 		}
 		switch ev["type"].(string) {
 		case "delta":
-			if s, ok := ev["text"].(string); ok {
+			if s, ok := ev["text"].(string); ok && s != "" {
 				full.WriteString(s)
+				onToken(s) // плавный вывод токен за токеном
+				time.Sleep(8 * time.Millisecond)
 			}
 		case "done":
-			if s, ok := ev["text"].(string); ok && s != "" {
-				return s
+			if s, ok := ev["text"].(string); ok && s != "" && s != full.String() {
+				if full.Len() == 0 {
+					onToken(s)
+					full.WriteString(s)
+				}
 			}
-			return strings.TrimSpace(full.String())
 		case "error":
 			if s, ok := ev["message"].(string); ok {
-				return "Ошибка ядра: " + s
+				onToken("Ошибка ядра: " + s)
 			}
-			return "Ошибка ядра"
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return "Поток прервался: " + err.Error()
-	}
-	answer := strings.TrimSpace(full.String())
-	if answer == "" {
-		return "Пустой ответ"
-	}
-	return answer
+	return strings.TrimSpace(full.String())
 }
