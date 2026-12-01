@@ -19,6 +19,14 @@ jobs:
       - name: Create GitHub Release + upload artifacts
         uses: softprops/action-gh-release@v2
         with:
+          name: Jarvis 1.2.10
+          append_body: false
+          body: |
+            ## Jarvis 1.2.10
+            Windows Avalonia + Android + server.
+            ### Assets
+            - JarvisPC.exe (Windows, PE32+ GUI, self-contained, Avalonia 11.3.6)
+            - JarvisMobile.apk (Android)
           files: |
             dist/JarvisMobile.apk
             windows/JarvisPC/JarvisPC.exe
